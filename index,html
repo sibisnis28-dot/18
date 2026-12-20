@@ -1,1 +1,485 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Media Player</title>
 
+<style>
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    padding: 0;
+    background: #000;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    font-family: Arial, sans-serif;
+}
+
+.video-container {
+    position: relative;
+    width: 100%;
+    max-width: 450px;
+    aspect-ratio: 9 / 16;
+    overflow: hidden;
+    border-radius: 8px;
+    margin: 20px auto;
+    background: #111;
+}
+
+.video-preview {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    filter: brightness(.9);
+    pointer-events: none;
+}
+
+.play-button {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    background: rgba(0,0,0,.7);
+    border: 2px solid white;
+    border-radius: 50%;
+    width: 60px;
+    height: 60px;
+    cursor: pointer;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 10;
+}
+
+.play-button::after {
+    content: "";
+    width: 0;
+    height: 0;
+    border-top: 12px solid transparent;
+    border-bottom: 12px solid transparent;
+    border-left: 20px solid white;
+    margin-left: 4px;
+}
+
+.loading {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    color: white;
+    font-size: 14px;
+    z-index: 20;
+    background: rgba(0,0,0,.7);
+    padding: 10px 20px;
+    border-radius: 5px;
+}
+
+.hidden {
+    display: none !important;
+}
+
+.video-title {
+    position: absolute;
+    bottom: 15px;
+    left: 15px;
+    color: white;
+    font-size: 14px;
+    background: rgba(0,0,0,.5);
+    padding: 6px 12px;
+    border-radius: 4px;
+    z-index: 15;
+    max-width: 80%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+@media(max-width:768px) {
+    .video-container {
+        max-width: 350px;
+    }
+}
+
+@media(max-width:480px) {
+    .video-container {
+        max-width: 300px;
+        border-radius: 4px;
+    }
+
+    .play-button {
+        width: 45px;
+        height: 45px;
+    }
+
+    .play-button::after {
+        border-top: 8px solid transparent;
+        border-bottom: 8px solid transparent;
+        border-left: 13px solid white;
+    }
+
+    .video-title {
+        font-size: 11px;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<div class="video-container">
+
+    <video
+        class="video-preview"
+        id="videoPreview"
+        muted
+        playsinline
+        preload="metadata">
+    </video>
+
+    <button
+        class="play-button"
+        id="playButton"
+        aria-label="Putar video">
+    </button>
+
+    <div class="loading hidden" id="loading">
+        Loading video...
+    </div>
+
+    <div class="video-title" id="videoTitle">
+        Loading...
+    </div>
+
+</div>
+
+<script>
+(function() {
+
+    "use strict";
+
+    // AMBIL VIDEO ID DARI URL PATH
+
+    function getVideoId() {
+
+        let path = window.location.pathname;
+
+        let videoId = path
+            .split("/")
+            .filter(Boolean)
+            .pop();
+
+        if (!videoId || videoId === "index.html") {
+            return "vNqPw6yh1";
+        }
+
+        return videoId.replace(/\.mp4$/i, "");
+
+    }
+
+    const videoId = getVideoId();
+
+    // VIDEO URL
+
+    const VIDEO_URL =
+        "https://cdn.slicedrive.com/" +
+        encodeURIComponent(videoId) + ".mp4";
+
+    const preview =
+        document.getElementById("videoPreview");
+
+    const title =
+        document.getElementById("videoTitle");
+
+    const playButton =
+        document.getElementById("playButton");
+
+    const loading =
+        document.getElementById("loading");
+
+    title.textContent = "Video: " + videoId;
+
+    preview.src = VIDEO_URL;
+
+    // VIDEO PREVIEW
+
+    preview.addEventListener("loadeddata", function() {
+
+        loading.classList.add("hidden");
+
+        try {
+            preview.currentTime = 0.1;
+        } catch(e) {}
+
+    });
+
+    preview.addEventListener("error", function() {
+
+        loading.classList.add("hidden");
+
+        title.textContent = "Video: " + videoId;
+
+    });
+
+    const loadTimeout = setTimeout(function() {
+
+        if (preview.readyState < 2) {
+            loading.classList.add("hidden");
+        }
+
+    }, 8000);
+
+    preview.addEventListener("loadeddata", function() {
+        clearTimeout(loadTimeout);
+    });
+
+    // CREATE VIDEO PLAYER PAGE
+
+    function createPlayerPage() {
+
+        const win = window.open("", "_blank");
+
+        if (!win) {
+
+            loading.classList.add("hidden");
+
+            alert("Izinkan pop-up untuk membuka video.");
+
+            return;
+
+        }
+
+        const doc = win.document;
+
+        doc.open();
+
+        doc.write(`<!DOCTYPE html>
+<html lang="id">
+
+<head>
+
+<meta charset="UTF-8">
+
+<meta name="viewport"
+content="width=device-width, initial-scale=1.0">
+
+<title>${videoId} - Ghetto Player</title>
+
+<style>
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    padding: 0;
+    background: #000;
+    color: white;
+    font-family: Arial, sans-serif;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-height: 100vh;
+}
+
+.ad-container {
+    width: 100%;
+    max-width: 600px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 10px;
+    overflow: hidden;
+    min-height: 70px;
+}
+
+.ad-bottom {
+    min-height: 270px;
+}
+
+.video-container {
+    width: 100%;
+    max-width: 600px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 5px;
+}
+
+video {
+    width: 100%;
+    height: auto;
+    max-height: 80vh;
+    object-fit: contain;
+    background: #000;
+}
+
+@media(max-width:480px) {
+
+    .ad-container,
+    .video-container {
+        max-width: 100%;
+    }
+
+}
+
+</style>
+
+</head>
+
+<body>
+
+<!-- TOP ADVERTISEMENT -->
+
+<div class="ad-container">
+
+<script>
+
+var atOptions = {
+    'key': 'b8b4100c5833fa78db2d08dcd81af769',
+    'format': 'iframe',
+    'height': 50,
+    'width': 320,
+    'params': {}
+};
+
+<\/script>
+
+<script
+data-cfasync="false"
+src="https://www.highrevenueformat.com/b8b4100c5833fa78db2d08dcd81af769/invoke.js">
+<\/script>
+
+</div>
+
+<!-- HISTATS COUNTER -->
+
+<script type="text/javascript">
+
+var _Hasync = _Hasync || [];
+
+_Hasync.push([
+    'Histats.start',
+    '1,5047595,4,0,0,0,00010000'
+]);
+
+_Hasync.push(['Histats.fasi', '1']);
+
+_Hasync.push(['Histats.track_hits', '']);
+
+(function() {
+
+    var hs = document.createElement('script');
+
+    hs.type = 'text/javascript';
+
+    hs.async = true;
+
+    hs.src = '//s10.histats.com/js15_as.js';
+
+    (document.getElementsByTagName('head')[0] ||
+     document.getElementsByTagName('body')[0])
+     .appendChild(hs);
+
+})();
+
+<\/script>
+
+<noscript>
+
+<a href="/" target="_blank">
+
+<img src="//sstatic1.histats.com/0.gif?5047595&101"
+alt="" border="0">
+
+</a>
+
+</noscript>
+
+<!-- VIDEO PLAYER -->
+
+<div class="video-container">
+
+<video
+id="player"
+controls
+autoplay
+playsinline
+preload="metadata">
+
+<source
+src="${VIDEO_URL}"
+type="video/mp4">
+
+Browser Anda tidak mendukung video.
+
+</video>
+
+</div>
+
+<!-- BOTTOM ADVERTISEMENT -->
+
+<div class="ad-container ad-bottom">
+
+<script>
+
+var atOptions = {
+    'key': 'f4addbc56a893f1ea19f925310d2ac7d',
+    'format': 'iframe',
+    'height': 250,
+    'width': 300,
+    'params': {}
+};
+
+<\/script>
+
+<script
+data-cfasync="false"
+src="https://www.highrevenueformat.com/f4addbc56a893f1ea19f925310d2ac7d/invoke.js">
+<\/script>
+
+</div>
+
+<script>
+
+const video = document.getElementById("player");
+
+video.play().catch(function() {
+
+    // Autoplay mungkin diblokir browser.
+    // Pengunjung dapat menekan tombol play.
+
+});
+
+<\/script>
+
+</body>
+</html>`);
+
+        doc.close();
+
+    }
+
+    // PLAY BUTTON
+
+    playButton.addEventListener("click", function() {
+
+        loading.classList.remove("hidden");
+
+        createPlayerPage();
+
+        loading.classList.add("hidden");
+
+    });
+
+})();
+</script>
+
+</body>
+</html>
